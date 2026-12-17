@@ -618,7 +618,10 @@
     function track(name, params) { if (typeof gtag === 'function') gtag('event', name, params || {}); }
     document.addEventListener('click', function (e) {
       var a = e.target.closest && e.target.closest('a[href*="wa.me"]');
-      if (a) track('whatsapp_click', { link_url: a.href, page_location: location.href });
+      if (a) {
+        track('whatsapp_click', { link_url: a.href, page_location: location.href, site: 'main' });
+        track('conversion', { send_to: 'AW-619288898/nGL0COOwhMgdEMKypqcC', transport_type: 'beacon' });
+      }
       var c = e.target.closest && e.target.closest('.copy');
       if (c) track('phone_copy', { page_location: location.href });
     });
