@@ -626,6 +626,44 @@
       if (c) track('phone_copy', { page_location: location.href });
     });
 
+    // Where visitors come from (30 Dec 2026): worked out on arrival, remembered on their device for 90 days,
+    // and added to the enquiry email as came_from. No extra requests. Anything that fails here is ignored.
+    var cameFrom = {};
+    try {
+      var P = new URLSearchParams(location.search), get = function (k) { return (P.get(k) || '').slice(0, 300); };
+      var utm = get('utm_source').toLowerCase(), med = get('utm_medium').toLowerCase(), ref = document.referrer;
+      try { ref = sessionStorage.getItem('cc_ref') || ref; sessionStorage.removeItem('cc_ref'); } catch (e) {}
+      var host = (ref.split('/')[2] || '').toLowerCase().replace(/^www\./, '');
+      var paid = /cpc|ppc|paid/.test(med), label = '';
+      if (P.has('gclid') || P.has('gbraid') || P.has('wbraid') || P.has('gad_source') || P.has('gad_campaignid') || (utm === 'google' && paid)) label = 'Google ad';
+      else if (utm === 'brevo' || med === 'email') label = 'Email campaign';
+      else if (/^(facebook|fb|instagram|ig|meta)$/.test(utm)) label = (/^(ig|instagram)$/.test(utm) ? 'Instagram' : 'Facebook') + (paid ? ' ad' : '');
+      else if (utm) label = utm.slice(0, 60);
+      else if (host === 'coachingclubuk.com') label = '';
+      else if (host === 'start.coachingclubuk.com') label = 'Our ads landing page (start.)';
+      else if (/^mail\.google\.|^com\.google\.android\.gm$/.test(host)) label = 'Link in an email';
+      else if (/^((search|maps|business)\.)?google\.[a-z.]+$|^com\.google\.android\.(googlequicksearchbox|apps\.maps)$/.test(host)) label = 'Google search or Maps (not an ad)';
+      else if (/(^|\.)instagram\.com$/.test(host)) label = 'Instagram';
+      else if (/(^|\.)facebook\.com$/.test(host) || P.has('fbclid')) label = 'Facebook or Instagram';
+      else if (/(^|\.)bing\.com$/.test(host)) label = 'Bing search';
+      else if (host) label = host.slice(0, 60);
+      var saved = null;
+      try { saved = JSON.parse(localStorage.getItem('cc_from') || 'null'); } catch (e) {}
+      if (saved && !(Date.now() - saved.t < 90 * 864e5)) saved = null;
+      if (label) {
+        saved = saved || { first: label };
+        saved.last = label; saved.t = Date.now(); saved.url = location.href.slice(0, 600);
+        saved.campaign = get('utm_campaign'); saved.keyword = get('utm_term');
+        ['gclid', 'gbraid', 'wbraid'].forEach(function (k) { if (get(k)) saved[k] = get(k); });
+        try { localStorage.setItem('cc_from', JSON.stringify(saved)); } catch (e) {}
+      }
+      cameFrom = saved ? {
+        came_from: saved.first === saved.last ? saved.first : saved.first + ', then came back from: ' + saved.last,
+        gclid: saved.gclid, gbraid: saved.gbraid, wbraid: saved.wbraid,
+        campaign: saved.campaign, keyword: saved.keyword, landing_url: saved.url
+      } : { came_from: 'Not known (typed the address in, or the browser hid it)' };
+    } catch (e) {}
+
     var form = document.getElementById('enquiry');
     var ok = document.getElementById('formOk');
     form.addEventListener('submit', function (e) {
@@ -639,6 +677,7 @@
       var data = new FormData(form);
       data.append('_subject', 'New consultation enquiry — coachingclubuk.com');
       data.append('source', 'coachingclubuk.com');
+      Object.keys(cameFrom).forEach(function (k) { if (cameFrom[k]) data.append(k, cameFrom[k]); });
       fetch('https://formspree.io/f/mgoggeep', { method: 'POST', body: data, headers: { 'Accept': 'application/json' } })
         .then(function (r) {
           if (!r.ok) throw new Error('send failed');
