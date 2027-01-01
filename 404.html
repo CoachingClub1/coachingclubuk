@@ -3,10 +3,12 @@
 (function(){
   var p=location.pathname, base="/";
   if(p.indexOf("/coachingclubuk/")===0){base="/coachingclubuk/";p=p.slice(base.length-1);}
-  var map={"1-2-1-personal-training":"training","home-personal-training":"prices","meet-our-trainers":"coaches","packages":"prices","results":"results","reviews":"reviews","contact":"book","store":"prices","start":"book"};
+  var map={"reviews":"#reviews","contact":"#book","start":"#book","store":"packages"};
+  ["1-2-1-personal-training","home-personal-training","meet-our-trainers","packages","results"].forEach(function(s){map[s]=s;});
   var seg=p.replace(/^\/+/,"").split("/")[0].toLowerCase();
   try{if(document.referrer)sessionStorage.setItem('cc_ref',document.referrer);}catch(e){}
-  location.replace(base+location.search+(map[seg]?"#"+map[seg]:""));
+  var t=map[seg]||"";
+  location.replace(t.charAt(0)==="#"?base+location.search+t:base+t+location.search);
 })();
 </script></head>
 <body><p>This page has moved. <a href="/">Go to The Coaching Club</a>.</p></body></html>
